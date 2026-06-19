@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nêlêmwa — Outil d'apprentissage</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,400&family=Inter:wght@300;400;500;600&display=swap');
+
+  :root {
+    --terre: #8B4513;
+    --ocean: #1a4a5c;
+    --lagon: #2a7a8c;
+    --sable: #f5efe6;
+    --nacre: #faf7f2;
+    --feuille: #3d6b47;
+    --text: #1a1a1a;
+    --muted: #6b6b6b;
+    --border: #ddd5c8;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--nacre);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  header {
+    background: var(--ocean);
+    color: white;
+    padding: 2rem 1.5rem 1.5rem;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  header::before {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, var(--terre), var(--lagon), var(--feuille));
+  }
+
+  header h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 2rem;
+    letter-spacing: 0.02em;
+    margin-bottom: 0.3rem;
+  }
+
+  header .subtitle {
+    font-size: 0.85rem;
+    opacity: 0.7;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  nav {
+    display: flex;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 1rem 1rem 0;
+    flex-wrap: wrap;
+  }
+
+  nav button {
+    padding: 0.5rem 1.1rem;
+    border: 2px solid var(--border);
+    background: white;
+    border-radius: 999px;
+    font-family: 'Inter', sans-serif;
+    font-size: 0.82rem;
+    font-weight: 500;
+    cursor: pointer;
+    color: var(--muted);
+    transition: all 0.2s;
+  }
+
+  nav button.active, nav button:hover {
+    background: var(--ocean);
+    color: white;
+    border-color: var(--ocean);
+  }
+
+  .section {
+    display: none;
+    padding: 1.5rem 1rem 3rem;
+    max-width: 680px;
+    margin: 0 auto;
+  }
+
+  .section.visible { display: block; }
+
+  /* ── DICTIONNAIRE ── */
+  .entry {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.2rem;
+    margin-bottom: 1rem;
+    border-left: 4px solid var(--lagon);
+  }
+
+  .entry-head {
+    display: flex;
+    align-items: baseline;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+    margin-bottom: 0.6rem;
+  }
+
+  .entry-word {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.3rem;
+    color: var(--ocean);
+    font-weight: 700;
+  }
+
+  .entry-gram {
+    font-size: 0.75rem;
+    color: var(--terre);
+    font-style: italic;
+    border: 1px solid var(--terre);
+    border-radius: 4px;
+    padding: 0.1rem 0.4rem;
+  }
+
+  .entry-def {
+    font-size: 0.92rem;
+    color: var(--text);
+    margin-bottom: 0.8rem;
+    line-height: 1.5;
+  }
+
+  .entry-def .fr { color: var(--muted); }
+  .entry-def .en { color: var(--feuille); font-style: italic; }
+
+  .examples {
+    border-top: 1px solid var(--border);
+    padding-top: 0.7rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .ex {
+    font-size: 0.87rem;
+    line-height: 1.5;
+  }
+
+  .ex .nelemwa { font-weight: 600; color: var(--ocean); }
+  .ex .trad { color: var(--muted); }
+
+  .morph-note {
+    font-size: 0.78rem;
+    color: var(--terre);
+    margin-top: 0.6rem;
+    padding: 0.4rem 0.7rem;
+    background: #fdf5ee;
+    border-radius: 6px;
+  }
+
+  /* ── FICHES ── */
+  .card-container {
+    perspective: 1000px;
+    margin: 1.5rem auto;
+    max-width: 400px;
+    height: 220px;
+  }
+
+  .card {
+    width: 100%; height: 100%;
+    position: relative;
+    transform-style: preserve-3d;
+    transition: transform 0.5s;
+    cursor: pointer;
+  }
+
+  .card.flipped { transform: rotateY(180deg); }
+
+  .card-face {
+    position: absolute;
+    inset: 0;
+    backface-visibility: hidden;
+    border-radius: 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem;
+    text-align: center;
+  }
+
+  .card-front {
+    background: var(--ocean);
+    color: white;
+  }
+
+  .card-back {
+    background: white;
+    border: 2px solid var(--border);
+    transform: rotateY(180deg);
+    color: var(--text);
+  }
+
+  .card-front .word {
+    font-family: 'Playfair Display', serif;
+    font-size: 2rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .card-front .hint {
+    font-size: 0.75rem;
+    opacity: 0.6;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .card-back .translation {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--ocean);
+    margin-bottom: 0.5rem;
+  }
+
+  .card-back .example {
+    font-size: 0.82rem;
+    color: var(--muted);
+    font-style: italic;
+  }
+
+  .card-controls {
+    display: flex;
+    justify-content: center;
+    gap: 1rem;
+    margin-top: 1.2rem;
+  }
+
+  .btn {
+    padding: 0.6rem 1.4rem;
+    border: none;
+    border-radius: 8px;
+    font-family: 'Inter', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.2s;
+  }
+
+  .btn:hover { opacity: 0.85; }
+  .btn-primary { background: var(--ocean); color: white; }
+  .btn-success { background: var(--feuille); color: white; }
+  .btn-danger { background: #c0392b; color: white; }
+
+  .card-progress {
+    text-align: center;
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin-bottom: 0.5rem;
+  }
+
+  .score-bar {
+    display: flex;
+    gap: 0.3rem;
+    justify-content: center;
+    margin-top: 0.8rem;
+    flex-wrap: wrap;
+  }
+
+  .dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: var(--border);
+  }
+  .dot.correct { background: var(--feuille); }
+  .dot.wrong { background: #c0392b; }
+
+  /* ── QUIZ ── */
+  .quiz-question {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin-bottom: 1rem;
+  }
+
+  .quiz-q {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--ocean);
+    margin-bottom: 1.2rem;
+    font-family: 'Playfair Display', serif;
+  }
+
+  .quiz-options {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.7rem;
+  }
+
+  .quiz-opt {
+    padding: 0.8rem;
+    border: 2px solid var(--border);
+    border-radius: 8px;
+    background: white;
+    cursor: pointer;
+    font-size: 0.88rem;
+    font-family: 'Inter', sans-serif;
+    text-align: left;
+    transition: all 0.2s;
+    color: var(--text);
+  }
+
+  .quiz-opt:hover { border-color: var(--lagon); background: #f0f8fb; }
+  .quiz-opt.correct { border-color: var(--feuille); background: #edf7ef; color: var(--feuille); font-weight: 600; }
+  .quiz-opt.wrong { border-color: #c0392b; background: #fdf0ef; color: #c0392b; }
+  .quiz-opt:disabled { cursor: default; }
+
+  .quiz-feedback {
+    margin-top: 1rem;
+    padding: 0.8rem;
+    border-radius: 8px;
+    font-size: 0.88rem;
+    display: none;
+  }
+
+  .quiz-feedback.show { display: block; }
+  .quiz-feedback.correct { background: #edf7ef; color: var(--feuille); }
+  .quiz-feedback.wrong { background: #fdf0ef; color: #c0392b; }
+
+  .quiz-score {
+    text-align: center;
+    font-size: 1rem;
+    color: var(--muted);
+    margin-bottom: 1.2rem;
+  }
+
+  .quiz-score span {
+    font-weight: 700;
+    color: var(--ocean);
+    font-size: 1.2rem;
+  }
+
+  /* ── MORPHOLOGIE ── */
+  .morph-card {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.2rem;
+    margin-bottom: 1rem;
+  }
+
+  .morph-title {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--terre);
+    margin-bottom: 0.7rem;
+    font-weight: 600;
+  }
+
+  .morph-equation {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    font-size: 1rem;
+    margin-bottom: 0.6rem;
+  }
+
+  .morph-part {
+    background: var(--sande);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 0.3rem 0.7rem;
+    font-weight: 600;
+    color: var(--ocean);
+    background: #f0f8fb;
+  }
+
+  .morph-plus, .morph-eq {
+    color: var(--muted);
+    font-weight: 600;
+    font-size: 1.1rem;
+  }
+
+  .morph-result {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--feuille);
+  }
+
+  .morph-meaning {
+    font-size: 0.87rem;
+    color: var(--muted);
+  }
+
+  /* section titles */
+  .section-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.3rem;
+    color: var(--ocean);
+    margin-bottom: 1.2rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 2px solid var(--border);
+  }
+
+  .tag {
+    display: inline-block;
+    font-size: 0.72rem;
+    padding: 0.15rem 0.5rem;
+    border-radius: 4px;
+    font-weight: 500;
+    margin-left: 0.3rem;
+    vertical-align: middle;
+  }
+
+  .tag-modal { background: #e8f4fd; color: #1a5276; }
+  .tag-det { background: #fef9e7; color: #7d6608; }
+  .tag-n { background: #eaf5ea; color: #1e8449; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Nêlêmwa</h1>
+  <div class="subtitle">Nouvelle-Calédonie · Langue kanak du Nord</div>
+</header>
+
+<nav>
+  <button class="active" onclick="show('dict')">📖 Dictionnaire</button>
+  <button onclick="show('fiches')">🃏 Fiches</button>
+  <button onclick="show('quiz')">✏️ Quiz</button>
+  <button onclick="show('morph')">🔬 Morphologie</button>
+</nav>
+
+<!-- ══ DICTIONNAIRE ══ -->
+<div id="dict" class="section visible">
+  <div class="section-title">Entrées du dictionnaire</div>
+
+  <div class="entry">
+    <div class="entry-head">
+      <span class="entry-word">gum</span>
+      <span class="entry-gram">I · modal, préverbe assertif</span>
+      <span class="tag tag-modal">emphatique</span>
+    </div>
+    <div class="entry-def">
+      <span class="fr">Vraiment, en réalité</span> — <span class="en">really, truly</span><br>
+      <small style="color:var(--muted)">Valeur stative. Se place avant le verbe.</small>
+    </div>
+    <div class="examples">
+      <div class="ex"><span class="nelemwa">i gu(m) muuvi</span> — <span class="trad">il a vraiment préféré rester</span></div>
+      <div class="ex"><span class="nelemwa">na gum khabwe-baxuu-le ushi-n</span> — <span class="trad">je lui ai vraiment dit franchement</span></div>
+      <div class="ex"><span class="nelemwa">hla gum taabwa</span> — <span class="trad">ils restent assis (impuissants)</span></div>
+      <div class="ex"><span class="nelemwa">gum mwang hlaaleny fagau-hli</span> — <span class="trad">il est vraiment laid leur corps</span></div>
+      <div class="ex"><span class="nelemwa">i gum â shi-wa a hulak</span> — <span class="trad">il est vraiment allé vous chercher le vieux</span></div>
+      <div class="ex"><span class="nelemwa">hla xau gum cêê bara palaic</span> — <span class="trad">ils se sont vraiment très lourdement trompés</span></div>
+    </div>
+  </div>
+
+  <div class="entry">
+    <div class="entry-head">
+      <span class="entry-word">gum</span>
+      <span class="entry-gram">II · déterminant nominal</span>
+      <span class="tag tag-det">antéposé</span>
+    </div>
+    <div class="entry-def">
+      <span class="fr">Vrai, authentique</span> — <span class="en">true, real, genuine</span><br>
+      <small style="color:var(--muted)">Se place avant le nom.</small>
+    </div>
+    <div class="examples">
+      <div class="ex"><span class="nelemwa">gum mwa</span> — <span class="trad">grande case (authentique)</span></div>
+      <div class="ex"><span class="nelemwa">gu(m) muneo</span> — <span class="trad">paix, bénédiction</span></div>
+      <div class="ex"><span class="nelemwa">gum agu</span> — <span class="trad">autochtone, familier</span></div>
+      <div class="ex"><span class="nelemwa">gum khuwo</span> — <span class="trad">nourriture locale (non importée)</span></div>
+    </div>
+  </div>
+
+  <div class="entry" style="border-left-color: var(--terre)">
+    <div class="entry-head">
+      <span class="entry-word">gum</span>
+      <span class="entry-gram">composés adjectivaux</span>
+    </div>
+    <div class="examples">
+      <div class="ex"><span class="nelemwa">gum maaxuk</span> — <span class="trad">vraiment farineux, sec (fruit)</span></div>
+      <div class="ex"><span class="nelemwa">gum mee</span> — <span class="trad">très mûr</span></div>
+      <div class="ex"><span class="nelemwa">gum tôxâ</span> — <span class="trad">couvert de pustules</span></div>
+      <div class="ex"><span class="nelemwa">gum tadala</span> — <span class="trad">vraiment noir</span></div>
+      <div class="ex"><span class="nelemwa">gum ulo</span> — <span class="trad">rouge foncé</span></div>
+    </div>
+  </div>
+
+  <div class="entry" style="border-left-color: var(--feuille)">
+    <div class="entry-head">
+      <span class="entry-word">gu-mwa</span>
+      <span class="entry-gram">n. · possess. indir.</span>
+      <span class="tag tag-n">nom</span>
+    </div>
+    <div class="entry-def">
+      <span class="fr">Grande case ronde</span> — <span class="en">main house (round-shaped)</span>
+    </div>
+    <div class="examples">
+      <div class="ex"><span class="nelemwa">gu-mwa i aayo</span> — <span class="trad">la grande case du chef</span></div>
+    </div>
+    <div class="morph-note">Morphologie : <strong>gum</strong> authentique + <strong>mwa</strong> maison</div>
+  </div>
+
+  <div class="entry" style="border-left-color: var(--feuille)">
+    <div class="entry-head">
+      <span class="entry-word">gumwo</span>
+      <span class="entry-gram">n.</span>
+      <span class="tag tag-n">nom</span>
+    </div>
+    <div class="entry-def">
+      <span class="fr">Type de tressage en feuilles de pandanus</span> — <span class="en">weaving pattern (kind of)</span>
+    </div>
+    <div class="morph-note">Morphologie : <strong>gum</strong> authentique + <strong>wo</strong> tresser<br>
+    Cf. <em>urâalat</em> ; <em>walabaxut</em></div>
+  </div>
+</div>
+
+<!-- ══ FICHES ══ -->
+<div id="fiches" class="section">
+  <div class="section-title">Mémorisation par fiches</div>
+  <p style="font-size:0.85rem;color:var(--muted);margin-bottom:1.2rem">Tapez la carte pour révéler la traduction. Notez si vous saviez ou non.</p>
+
+  <div class="card-progress" id="cardProgress">Fiche 1 / 12</div>
+
+  <div class="card-container">
+    <div class="card" id="flashcard" onclick="flipCard()">
+      <div class="card-face card-front">
+        <div class="word" id="cardWord">gum</div>
+        <div class="hint" id="cardHint">modal · préverbe</div>
+      </div>
+      <div class="card-face card-back">
+        <div class="translation" id="cardTrans">Vraiment / Really, truly</div>
+        <div class="example" id="cardEx">i gu(m) muuvi → il a vraiment préféré rester</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card-controls">
+    <button class="btn btn-danger" onclick="markCard(false)">✗ À revoir</button>
+    <button class="btn btn-primary" onclick="flipCard()">Retourner</button>
+    <button class="btn btn-success" onclick="markCard(true)">✓ Connu</button>
+  </div>
+
+  <div class="score-bar" id="scoreDots"></div>
+</div>
+
+<!-- ══ QUIZ ══ -->
+<div id="quiz" class="section">
+  <div class="section-title">Quiz interactif</div>
+  <div class="quiz-score">Score : <span id="quizScore">0</span> / <span id="quizTotal">0</span></div>
+
+  <div class="quiz-question">
+    <div class="quiz-q" id="quizQ">Que signifie <em id="quizWord">gum tadala</em> ?</div>
+    <div class="quiz-options" id="quizOpts"></div>
+    <div class="quiz-feedback" id="quizFeedback"></div>
+  </div>
+
+  <div style="text-align:center; margin-top:1rem">
+    <button class="btn btn-primary" id="nextBtn" onclick="nextQuestion()" style="display:none">Question suivante →</button>
+    <button class="btn btn-primary" onclick="resetQuiz()">🔄 Recommencer</button>
+  </div>
+</div>
+
+<!-- ══ MORPHOLOGIE ══ -->
+<div id="morph" class="section">
+  <div class="section-title">Analyse morphologique</div>
+  <p style="font-size:0.85rem;color:var(--muted);margin-bottom:1.2rem">
+    Comprendre comment les mots se construisent en Nêlêmwa.
+  </p>
+
+  <div class="morph-card">
+    <div class="morph-title">Principe fondamental</div>
+    <p style="font-size:0.88rem;line-height:1.6;color:var(--text)">
+      Le morphème <strong style="color:var(--ocean)">gum</strong> est le noyau de nombreuses formes. Il fonctionne comme <em>préverbe modal</em> (I) ou comme <em>déterminant nominal</em> (II) selon sa position dans la phrase.
+    </p>
+  </div>
+
+  <div class="morph-card">
+    <div class="morph-title">Constructions nominales</div>
+
+    <div class="morph-equation">
+      <span class="morph-part">gum</span>
+      <span class="morph-plus">+</span>
+      <span class="morph-part">mwa</span>
+      <span class="morph-eq">=</span>
+      <span class="morph-result">gu-mwa</span>
+    </div>
+    <div class="morph-meaning">authentique + maison → <strong>grande case ronde</strong></div>
+
+    <hr style="border:none;border-top:1px solid var(--border);margin:0.8rem 0">
+
+    <div class="morph-equation">
+      <span class="morph-part">gum</span>
+      <span class="morph-plus">+</span>
+      <span class="morph-part">wo</span>
+      <span class="morph-eq">=</span>
+      <span class="morph-result">gumwo</span>
+    </div>
+    <div class="morph-meaning">authentique + tresser → <strong>type de tressage</strong></div>
+
+    <hr style="border:none;border-top:1px solid var(--border);margin:0.8rem 0">
+
+    <div class="morph-equation">
+      <span class="morph-part">gum</span>
+      <span class="morph-plus">+</span>
+      <span class="morph-part">muneo</span>
+      <span class="morph-eq">=</span>
+      <span class="morph-result">gu(m) muneo</span>
+    </div>
+    <div class="morph-meaning">authentique + paix → <strong>vraie paix, bénédiction</strong></div>
+  </div>
+
+  <div class="morph-card">
+    <div class="morph-title">Constructions adjectivales</div>
+    <div class="morph-equation">
+      <span class="morph-part">gum</span>
+      <span class="morph-plus">+</span>
+      <span class="morph-part">tadala</span>
+      <span class="morph-eq">=</span>
+      <span class="morph-result">gum tadala</span>
+    </div>
+    <div class="morph-meaning">vraiment + noir → <strong>vraiment noir</strong></div>
+
+    <hr style="border:none;border-top:1px solid var(--border);margin:0.8rem 0">
+
+    <div class="morph-equation">
+      <span class="morph-part">gum</span>
+      <span class="morph-plus">+</span>
+      <span class="morph-part">mee</span>
+      <span class="morph-eq">=</span>
+      <span class="morph-result">gum mee</span>
+    </div>
+    <div class="morph-meaning">vraiment + mûr → <strong>très mûr</strong></div>
+  </div>
+
+  <div class="morph-card">
+    <div class="morph-title">Phonologie : variation gu(m)</div>
+    <p style="font-size:0.87rem;line-height:1.6;color:var(--text)">
+      La nasale finale <strong>/m/</strong> peut tomber selon le contexte :<br>
+      — devant consonne : <strong>gum</strong> + <em>mwa</em> → <strong>gu-mwa</strong><br>
+      — devant voyelle : <strong>gum</strong> + <em>muneo</em> → <strong>gu(m) muneo</strong><br>
+      Ce phénomène est noté <strong>(m)</strong> dans le dictionnaire.
+    </p>
+  </div>
+</div>
+
+<script>
+// ─── NAVIGATION ───
+function show(id) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('visible'));
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById(id).classList.add('visible');
+  event.target.classList.add('active');
+}
+
+// ─── FICHES ───
+const cards = [
+  { word: 'gum', hint: 'modal · préverbe I', trans: 'Vraiment / Really, truly', ex: 'i gu(m) muuvi → il a vraiment préféré rester' },
+  { word: 'gum mwa', hint: 'déterminant nominal II', trans: 'Grande case (authentique)', ex: 'gu-mwa i aayo → la grande case du chef' },
+  { word: 'gum khuwo', hint: 'déterminant + nom', trans: 'Nourriture locale, non importée', ex: 'vs nourriture importée' },
+  { word: 'gum agu', hint: 'déterminant + nom', trans: 'Autochtone, familier', ex: 'gum = authentique + agu = familier' },
+  { word: 'gu(m) muneo', hint: 'déterminant + nom', trans: 'Paix, bénédiction', ex: 'gum (authentique) + muneo (paix)' },
+  { word: 'gumwo', hint: 'nom', trans: 'Type de tressage (pandanus)', ex: 'gum + wo (tresser) = gumwo' },
+  { word: 'gu-mwa', hint: 'n. · possess. indir.', trans: 'Grande case ronde / main house', ex: 'gu-mwa i aayo = la grande case du chef' },
+  { word: 'gum tadala', hint: 'composé adjectival', trans: 'Vraiment noir', ex: 'gum + tadala (noir)' },
+  { word: 'gum mee', hint: 'composé adjectival', trans: 'Très mûr', ex: 'gum + mee (mûr)' },
+  { word: 'gum maaxuk', hint: 'composé adjectival', trans: 'Vraiment farineux, sec (fruit)', ex: 'gum + maaxuk (farineux)' },
+  { word: 'gum tôxâ', hint: 'composé adjectival', trans: 'Couvert de pustules', ex: 'gum + tôxâ' },
+  { word: 'gum ulo', hint: 'composé adjectival', trans: 'Rouge foncé', ex: 'gum + ulo (rouge)' },
+];
+
+let cardIndex = 0;
+let cardResults = [];
+let isFlipped = false;
+
+function updateCard() {
+  const c = cards[cardIndex];
+  document.getElementById('cardWord').textContent = c.word;
+  document.getElementById('cardHint').textContent = c.hint;
+  document.getElementById('cardTrans').textContent = c.trans;
+  document.getElementById('cardEx').textContent = c.ex;
+  document.getElementById('cardProgress').textContent = `Fiche ${cardIndex + 1} / ${cards.length}`;
+  const fc = document.getElementById('flashcard');
+  fc.classList.remove('flipped');
+  isFlipped = false;
+
+  // dots
+  const dots = document.getElementById('scoreDots');
+  dots.innerHTML = cards.map((_, i) => {
+    let cls = 'dot';
+    if (cardResults[i] === true) cls += ' correct';
+    if (cardResults[i] === false) cls += ' wrong';
+    return `<div class="${cls}"></div>`;
+  }).join('');
+}
+
+function flipCard() {
+  const fc = document.getElementById('flashcard');
+  isFlipped = !isFlipped;
+  fc.classList.toggle('flipped', isFlipped);
+}
+
+function markCard(known) {
+  cardResults[cardIndex] = known;
+  cardIndex = (cardIndex + 1) % cards.length;
+  updateCard();
+}
+
+updateCard();
+
+// ─── QUIZ ───
+const quizData = [
+  { q: 'Que signifie <em>gum tadala</em> ?', correct: 'Vraiment noir', opts: ['Très mûr', 'Vraiment noir', 'Rouge foncé', 'Couvert de pustules'], ex: 'gum (vraiment) + tadala (noir)' },
+  { q: 'Que signifie <em>gum mee</em> ?', correct: 'Très mûr', opts: ['Très mûr', 'Vraiment farineux', 'Vraiment noir', 'Rouge foncé'], ex: 'gum + mee = vraiment mûr' },
+  { q: 'Quelle est la fonction de <em>gum</em> en tant que préverbe ?', correct: 'Marquer l\'emphase (vraiment)', opts: ['Marquer le passé', 'Marquer l\'emphase (vraiment)', 'Indiquer la négation', 'Indiquer le futur'], ex: 'i gu(m) muuvi → il a VRAIMENT préféré rester' },
+  { q: 'Que signifie <em>gu-mwa</em> ?', correct: 'Grande case ronde', opts: ['Grande case ronde', 'Nourriture locale', 'Type de tressage', 'Bénédiction'], ex: 'gum (authentique) + mwa (maison)' },
+  { q: 'Que signifie <em>gumwo</em> ?', correct: 'Type de tressage en pandanus', opts: ['Grande case', 'Paix et bénédiction', 'Type de tressage en pandanus', 'Nourriture traditionnelle'], ex: 'gum + wo (tresser)' },
+  { q: 'Que signifie <em>gum khuwo</em> ?', correct: 'Nourriture locale (non importée)', opts: ['Nourriture locale (non importée)', 'Autochtone', 'Grande case', 'Vraiment mûr'], ex: 'gum (authentique) + khuwo (nourriture)' },
+  { q: '<em>gum</em> II (déterminant) signifie…', correct: 'Vrai, authentique', opts: ['Vraiment, en emphase', 'Vrai, authentique', 'Autochtone', 'Très (intensif)'], ex: 'gum agu = autochtone (vrai habitant)' },
+  { q: 'Que signifie <em>gu(m) muneo</em> ?', correct: 'Paix, bénédiction', opts: ['Grande case', 'Paix, bénédiction', 'Nourriture locale', 'Tressage de pandanus'], ex: 'gum + muneo' },
+  { q: 'Pourquoi écrit-on <em>gu(m)</em> avec le m entre parenthèses ?', correct: 'Le /m/ peut tomber selon le contexte phonologique', opts: ['C\'est une faute d\'orthographe', 'Le /m/ peut tomber selon le contexte phonologique', 'C\'est une forme archaïque', 'Le m est toujours muet'], ex: 'Devant voyelle : gu + muneo = gu(m) muneo' },
+  { q: 'Complétez : <em>hla gum taabwa</em> signifie…', correct: 'Ils restent assis (impuissants)', opts: ['Ils sont vraiment partis', 'Ils restent assis (impuissants)', 'Ils ont vraiment menti', 'Ils sont allés chercher'], ex: 'gum = vraiment, taabwa = assis' },
+];
+
+let quizIndex = 0;
+let quizCorrect = 0;
+let quizAttempted = 0;
+let quizOrder = [];
+
+function shuffle(arr) { return [...arr].sort(() => Math.random() - 0.5); }
+
+function resetQuiz() {
+  quizIndex = 0; quizCorrect = 0; quizAttempted = 0;
+  quizOrder = shuffle(quizData);
+  document.getElementById('quizScore').textContent = 0;
+  document.getElementById('quizTotal').textContent = 0;
+  document.getElementById('nextBtn').style.display = 'none';
+  loadQuestion();
+}
+
+function loadQuestion() {
+  if (quizIndex >= quizOrder.length) {
+    document.getElementById('quizQ').innerHTML = `Quiz terminé ! Score final : ${quizCorrect} / ${quizOrder.length}`;
+    document.getElementById('quizOpts').innerHTML = '';
+    document.getElementById('quizFeedback').className = 'quiz-feedback';
+    document.getElementById('nextBtn').style.display = 'none';
+    return;
+  }
+  const q = quizOrder[quizIndex];
+  document.getElementById('quizQ').innerHTML = q.q;
+  document.getElementById('quizFeedback').className = 'quiz-feedback';
+  document.getElementById('nextBtn').style.display = 'none';
+
+  const opts = shuffle(q.opts);
+  document.getElementById('quizOpts').innerHTML = opts.map(o =>
+    `<button class="quiz-opt" onclick="checkAnswer(this, '${o.replace(/'/g,"\\'")}', '${q.correct.replace(/'/g,"\\'")}', '${q.ex.replace(/'/g,"\\'")}')">
+      ${o}
+    </button>`
+  ).join('');
+}
+
+function checkAnswer(btn, chosen, correct, ex) {
+  document.querySelectorAll('.quiz-opt').forEach(b => { b.disabled = true; });
+  const fb = document.getElementById('quizFeedback');
+  quizAttempted++;
+  document.getElementById('quizTotal').textContent = quizAttempted;
+
+  if (chosen === correct) {
+    btn.classList.add('correct');
+    fb.className = 'quiz-feedback correct show';
+    fb.textContent = '✓ Correct ! ' + ex;
+    quizCorrect++;
+    document.getElementById('quizScore').textContent = quizCorrect;
+  } else {
+    btn.classList.add('wrong');
+    fb.className = 'quiz-feedback wrong show';
+    fb.textContent = '✗ La bonne réponse était : ' + correct + '. ' + ex;
+    document.querySelectorAll('.quiz-opt').forEach(b => {
+      if (b.textContent.trim() === correct) b.classList.add('correct');
+    });
+  }
+  document.getElementById('nextBtn').style.display = 'inline-block';
+  quizIndex++;
+}
+
+function nextQuestion() { loadQuestion(); }
+
+resetQuiz();
+</script>
+</body>
+</html>
